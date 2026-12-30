@@ -383,6 +383,31 @@ public sealed class RouteResolverTests
         Assert.Equal(PlaybackStatus.Playing, decision.Session?.Status);
     }
 
+    [Fact]
+    public void SendSelectsThePlayingHandleAmongSessionsWithTheSameAppId()
+    {
+        var paused = new { Snapshot = Session("chrome.exe", false) };
+        var playing = new { Snapshot = Session("CHROME.EXE", true) };
+        var unrelated = new { Snapshot = Session("music.exe", true) };
+        var handles = new[] { paused, unrelated, playing };
+        var decision = _resolver.Resolve(RoutingMode.FixedSession, "chrome.exe",
+            handles.Select(handle => handle.Snapshot).ToList(), null, null);
+
+        var target = RouteResolver.FindPreferred(
+            handles, decision.Session?.AppUserModelId, handle => handle.Snapshot);
+
+        Assert.Same(playing, target);
+    }
+
+    [Fact]
+    public void SendUsesFirstPausedHandleOnlyIfNoMatchIsPlaying()
+    {
+        var first = Session("chrome.exe", false);
+        var sessions = new[] { first, Session("chrome.exe", false), Session("other.exe", true) };
+        Assert.Same(first, RouteResolver.FindPreferred(sessions, "chrome.exe", item => item));
+        Assert.Null(RouteResolver.FindPreferred(sessions, "gone.exe", item => item));
+    }
+
     private static MediaSessionSnapshot Session(
         string id,
         bool isPlaying,

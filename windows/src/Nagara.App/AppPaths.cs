@@ -25,7 +25,7 @@ internal static class AppPaths
         {
             var version = Assembly.GetExecutingAssembly().GetName().Version;
             return version is null
-                ? "0.1.0"
+                ? "0.1.1"
                 : $"{version.Major}.{version.Minor}.{version.Build}";
         }
     }

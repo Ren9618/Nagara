@@ -1,6 +1,7 @@
 using Nagara.App.Diagnostics;
 using Nagara.App.Localization;
 using Nagara.Core.Media;
+using Nagara.Core.Routing;
 using Windows.Foundation;
 using Windows.Media.Control;
 
@@ -148,11 +149,8 @@ internal sealed class GsmtcSessionService : IDisposable
                 return false;
             }
 
-            var session = _manager.GetSessions().FirstOrDefault(candidate =>
-                string.Equals(
-                    candidate.SourceAppUserModelId,
-                    appUserModelId,
-                    StringComparison.OrdinalIgnoreCase));
+            var session = RouteResolver.FindPreferred(
+                _manager.GetSessions(), appUserModelId, CreateSnapshot);
 
             if (session is null)
             {

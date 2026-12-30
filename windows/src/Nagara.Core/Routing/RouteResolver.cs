@@ -123,6 +123,14 @@ public sealed class RouteResolver
     private static MediaSessionSnapshot? FindPreferred(
         IEnumerable<MediaSessionSnapshot> sessions,
         string? appUserModelId)
+        => FindPreferred(sessions, appUserModelId, session => session);
+
+    // Resolve against the current native sessions at send time as well as the
+    // snapshot catalog. Multiple browser tabs can share the same AUMID.
+    public static T? FindPreferred<T>(
+        IEnumerable<T> sessions,
+        string? appUserModelId,
+        Func<T, MediaSessionSnapshot?> snapshot) where T : class
     {
         if (string.IsNullOrWhiteSpace(appUserModelId))
         {
@@ -130,13 +138,24 @@ public sealed class RouteResolver
         }
 
         var id = appUserModelId.Trim();
-        var matches = sessions
-            .Where(session => string.Equals(
-                session.AppUserModelId,
-                id,
-                StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        T? fallback = null;
+        foreach (var candidate in sessions)
+        {
+            var session = snapshot(candidate);
+            if (session is null || !string.Equals(
+                session.AppUserModelId, id, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
-        return matches.FirstOrDefault(session => session.IsPlaying) ?? matches.FirstOrDefault();
+            if (session.IsPlaying)
+            {
+                return candidate;
+            }
+
+            fallback ??= candidate;
+        }
+
+        return fallback;
     }
 }
